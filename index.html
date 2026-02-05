@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Charades</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#121b2f;
+      --muted:#8aa0c6;
+      --text:#eaf1ff;
+      --accent:#5dd6ff;
+      --good:#2ee59d;
+      --bad:#ff5d7a;
+      --warn:#ffd65d;
+      --shadow: 0 20px 60px rgba(0,0,0,.35);
+      --radius: 20px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 20% 10%, rgba(93,214,255,.15), transparent 60%),
+                  radial-gradient(900px 700px at 80% 30%, rgba(46,229,157,.12), transparent 55%),
+                  radial-gradient(1000px 700px at 55% 90%, rgba(255,93,122,.10), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+    .app{
+      width:min(980px, 100%);
+      display:grid;
+      gap:18px;
+      grid-template-columns: 1.1fr .9fr;
+    }
+    @media (max-width: 900px){
+      .app{grid-template-columns:1fr}
+    }
+
+    .panel{
+      background: rgba(18,27,47,.9);
+      border: 1px solid rgba(138,160,198,.15);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .panel header{
+      padding:18px 18px 12px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      border-bottom:1px solid rgba(138,160,198,.12);
+    }
+    .brand h1{
+      margin:0;
+      font-size:20px;
+      letter-spacing:.3px;
+    }
+    .brand p{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.35;
+    }
+    .chip{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 10px;
+      border-radius:999px;
+      background: rgba(93,214,255,.10);
+      border: 1px solid rgba(93,214,255,.25);
+      color:var(--text);
+      font-size:12px;
+      white-space:nowrap;
+    }
+    .chip b{color:var(--accent)}
+    .content{
+      padding:18px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+
+    .card{
+      background: rgba(11,18,32,.65);
+      border: 1px solid rgba(138,160,198,.14);
+      border-radius: 18px;
+      padding:16px;
+    }
+
+    .topRow{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+    }
+
+    .timer{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .timeBox{
+      font-variant-numeric: tabular-nums;
+      font-weight:800;
+      font-size:34px;
+      letter-spacing:.5px;
+    }
+    .timeLabel{
+      color:var(--muted);
+      font-size:12px;
+      margin-top:2px;
+    }
+
+    .controls{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    button, select, input{
+      border-radius: 14px;
+      border:1px solid rgba(138,160,198,.18);
+      background: rgba(18,27,47,.85);
+      color:var(--text);
+      padding:10px 12px;
+      font-size:14px;
+      outline:none;
+    }
+    button{
+      cursor:pointer;
+      transition: transform .05s ease, background .15s ease, border-color .15s ease;
+      user-select:none;
+    }
+    button:active{transform: translateY(1px)}
+    button.primary{
+      border-color: rgba(93,214,255,.35);
+      background: rgba(93,214,255,.14);
+    }
+    button.good{
+      border-color: rgba(46,229,157,.35);
+      background: rgba(46,229,157,.14);
+    }
+    button.bad{
+      border-color: rgba(255,93,122,.35);
+      background: rgba(255,93,122,.14);
+    }
+    button.warn{
+      border-color: rgba(255,214,93,.35);
+      background: rgba(255,214,93,.14);
+      color: #101522;
+    }
+    button.ghost{
+      background: transparent;
+    }
+    button:disabled{
+      opacity:.5;
+      cursor:not-allowed;
+    }
+
+    .wordStage{
+      display:grid;
+      place-items:center;
+      padding:18px;
+      min-height:260px;
+      position:relative;
+    }
+    .word{
+      text-align:center;
+      font-weight:900;
+      font-size: clamp(30px, 5vw, 54px);
+      line-height:1.05;
+      letter-spacing:.3px;
+      padding:10px 12px;
+    }
+    .hint{
+      margin-top:10px;
+      color:var(--muted);
+      font-size:13px;
+      text-align:center;
+    }
+
+    .metaGrid{
+      display:grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap:12px;
+    }
+    @media (max-width: 520px){
+      .metaGrid{grid-template-columns:1fr}
+    }
+    .metaItem label{
+      display:block;
+      color:var(--muted);
+      font-size:12px;
+      margin-bottom:6px;
+    }
+    .metaItem .row{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .small{
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    .scoreRow{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    .scoreRow .score{
+      font-size:34px;
+      font-weight:900;
+      font-variant-numeric: tabular-nums;
+    }
+    .log{
+      max-height: 310px;
+      overflow:auto;
+      padding-right:6px;
+    }
+    .logItem{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:10px 12px;
+      border-radius:14px;
+      border: 1px solid rgba(138,160,198,.12);
+      background: rgba(11,18,32,.5);
+      margin-bottom:10px;
+    }
+    .tag{
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(138,160,198,.16);
+      color:var(--muted);
+      white-space:nowrap;
+    }
+    .tag.good{border-color: rgba(46,229,157,.35); color: var(--good)}
+    .tag.bad{border-color: rgba(255,93,122,.35); color: var(--bad)}
+    .footerNote{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.35;
+    }
+    .kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      border:1px solid rgba(138,160,198,.2);
+      background: rgba(11,18,32,.45);
+      padding:2px 6px;
+      border-radius:8px;
+      font-size:12px;
+      color:var(--text);
+      margin:0 2px;
+      display:inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Left: Game -->
+    <section class="panel" aria-label="Charades game">
+      <header>
+        <div class="brand">
+          <h1>Charades</h1>
+          <p>Pick a pack, hit Start, act it out. No talking. No letters. No pointing to objects.</p>
+        </div>
+        <div class="chip" title="Keyboard shortcuts">
+          <span>Shortcuts:</span>
+          <b>Space</b><span>Start/Pause</span>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="card">
+          <div class="topRow">
+            <div class="timer">
+              <div>
+                <div class="timeBox" id="timeBox">01:00</div>
+                <div class="timeLabel" id="timerLabel">Ready</div>
+              </div>
+            </div>
+
+            <div class="controls">
+              <button class="primary" id="startBtn">Start</button>
+              <button class="ghost" id="pauseBtn" disabled>Pause</button>
+              <button class="warn" id="nextBtn" disabled>Next</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card wordStage" id="wordStage">
+          <div>
+            <div class="word" id="word">Choose a pack → Start</div>
+            <div class="hint" id="hint">Tip: phone can be held to forehead, friends read the word.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="controls" style="justify-content:space-between;">
+            <button class="good" id="correctBtn" disabled>✅ Correct (→)</button>
+            <button class="bad" id="passBtn" disabled>⏭️ Pass (←)</button>
+            <button class="ghost" id="endBtn" disabled>End Round</button>
+          </div>
+          <div class="footerNote" style="margin-top:10px;">
+            Keyboard: <span class="kbd">→</span> correct, <span class="kbd">←</span> pass, <span class="kbd">Space</span> start/pause.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Settings + Score -->
+    <aside class="panel" aria-label="Settings and score">
+      <header>
+        <div class="brand">
+          <h1>Round Settings</h1>
+          <p>Make it fast for kids or tough for adults. Add your own words too.</p>
+        </div>
+        <div class="chip">
+          Score: <b id="scoreChip">0</b>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="card">
+          <div class="metaGrid">
+            <div class="metaItem">
+              <label for="packSelect">Pack</label>
+              <select id="packSelect">
+                <option value="mixed">Mixed</option>
+                <option value="movies">Movies & TV</option>
+                <option value="animals">Animals</option>
+                <option value="actions">Actions</option>
+                <option value="random">Random Funny</option>
+              </select>
+            </div>
+            <div class="metaItem">
+              <label for="roundSeconds">Round length (seconds)</label>
+              <div class="row">
+                <input id="roundSeconds" type="number" min="10" max="600" value="60" style="width:140px;" />
+                <span class="small">10–600</span>
+              </div>
+            </div>
+            <div class="metaItem">
+              <label for="showHints">Show pack name under word</label>
+              <div class="row">
+                <input id="showHints" type="checkbox" checked />
+                <span class="small">Helpful for the reader</span>
+              </div>
+            </div>
+            <div class="metaItem">
+              <label for="noRepeat">Avoid repeats</label>
+              <div class="row">
+                <input id="noRepeat" type="checkbox" checked />
+                <span class="small">Until deck resets</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="scoreRow">
+            <div>
+              <div class="small">Correct this round</div>
+              <div class="score" id="score">0</div>
+            </div>
+            <div class="controls">
+              <button id="resetScoreBtn" class="ghost">Reset Score</button>
+              <button id="resetDeckBtn" class="ghost">Reset Deck</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="small" style="margin-bottom:10px;">Round log</div>
+          <div class="log" id="log"></div>
+        </div>
+
+        <div class="card">
+          <div class="small" style="margin-bottom:8px;">Add your own words (one per line)</div>
+          <textarea id="customWords" rows="6" style="width:100%; resize:vertical; border-radius:14px; padding:10px; border:1px solid rgba(138,160,198,.18); background: rgba(18,27,47,.85); color:var(--text);"></textarea>
+          <div class="controls" style="margin-top:10px;">
+            <button class="primary" id="useCustomBtn">Use Custom Words</button>
+            <button class="ghost" id="clearCustomBtn">Clear</button>
+          </div>
+          <div class="footerNote" style="margin-top:10px;">
+            Custom words become the “Mixed” pack.
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+<script>
+  // ---- Word Packs ----
+  const packs = {
+    mixed: [
+      "Walking a dog", "Brushing teeth", "Riding a bike", "Playing soccer", "Making popcorn",
+      "Swimming", "Baking a cake", "Fixing a car", "Camping", "Painting a wall",
+      "Taking a selfie", "Typing fast", "Catching a fly ball", "Doing push-ups", "Dancing salsa",
+      "Ice skating", "Playing the piano", "Flying a kite", "Building a snowman", "Opening a present",
+      "Sneezing", "Getting a haircut", "Rolling a burrito", "Climbing a ladder", "Blowing bubbles",
+    ],
+    movies: [
+      "The Lion King", "Spider-Man", "Toy Story", "Frozen", "Finding Nemo",
+      "Harry Potter", "Star Wars", "The Avengers", "Jurassic Park", "The Incredibles",
+      "Shrek", "Kung Fu Panda", "Moana", "Home Alone", "The Matrix",
+      "Titanic", "Jaws", "Coco", "Aladdin", "The Super Mario Bros. Movie"
+    ],
+    animals: [
+      "Giraffe", "Penguin", "Kangaroo", "Octopus", "Elephant",
+      "Sloth", "Cheetah", "Dolphin", "Owl", "Snake",
+      "Frog", "Bear", "Horse", "Cat", "Dog",
+      "Raccoon", "Camel", "Peacock", "Bee", "Butterfly"
+    ],
+    actions: [
+      "Jumping rope", "Shooting a basketball", "Doing a cartwheel", "Rowing a boat", "Washing dishes",
+      "Skateboarding", "Hula hooping", "Bowling", "Vacuuming", "Reading a book",
+      "Rock climbing", "Playing guitar", "Cooking spaghetti", "Planting a tree", "Wrapping a gift",
+      "Throwing a frisbee", "Surfing", "Tying shoes", "Balancing on a beam", "Pretending to be a robot"
+    ],
+    random: [
+      "A ninja on a treadmill", "A confused penguin", "A cat that thinks it’s a lion", "A superhero with a tiny cape",
+      "A chef who is scared of bananas", "A magician who forgot the trick", "A pirate ordering coffee",
+      "A dinosaur doing yoga", "A squirrel with a secret", "A zombie learning to dance",
+      "A cowboy in a silent disco", "A detective sniffing clues", "A baby learning to walk", "A singer with no microphone",
+      "A waiter carrying a mountain of plates"
+    ]
+  };
+
+  // ---- State ----
+  let deck = [];
+  let used = new Set();
+  let currentWord = null;
+  let running = false;
+  let timeLeft = 60;
+  let timerId = null;
+  let score = 0;
+  let roundLog = []; // {word, result, pack}
+
+  // ---- Elements ----
+  const timeBox = document.getElementById("timeBox");
+  const timerLabel = document.getElementById("timerLabel");
+  const wordEl = document.getElementById("word");
+  const hintEl = document.getElementById("hint");
+
+  const packSelect = document.getElementById("packSelect");
+  const roundSeconds = document.getElementById("roundSeconds");
+  const showHints = document.getElementById("showHints");
+  const noRepeat = document.getElementById("noRepeat");
+
+  const startBtn = document.getElementById("startBtn");
+  const pauseBtn = document.getElementById("pauseBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const correctBtn = document.getElementById("correctBtn");
+  const passBtn = document.getElementById("passBtn");
+  const endBtn = document.getElementById("endBtn");
+
+  const scoreEl = document.getElementById("score");
+  const scoreChip = document.getElementById("scoreChip");
+  const logEl = document.getElementById("log");
+
+  const resetScoreBtn = document.getElementById("resetScoreBtn");
+  const resetDeckBtn = document.getElementById("resetDeckBtn");
+
+  const customWords = document.getElementById("customWords");
+  const useCustomBtn = document.getElementById("useCustomBtn");
+  const clearCustomBtn = document.getElementById("clearCustomBtn");
+
+  // ---- Helpers ----
+  function fmtTime(s){
+    const m = Math.floor(s/60);
+    const r = s % 60;
+    return String(m).padStart(2,"0")+":"+String(r).padStart(2,"0");
+  }
+
+  function setButtons(){
+    startBtn.disabled = running;
+    pauseBtn.disabled = !running;
+    nextBtn.disabled = !running;
+
+    correctBtn.disabled = !running || !currentWord;
+    passBtn.disabled = !running || !currentWord;
+    endBtn.disabled = !running;
+  }
+
+  function loadDeck(){
+    const pack = packSelect.value;
+    deck = [...packs[pack]];
+  }
+
+  function getNextWord(){
+    const pack = packSelect.value;
+    const pool = packs[pack];
+    if (!pool || pool.length === 0) return null;
+
+    // If avoid repeats, pick one not used; if all used, reset
+    if (noRepeat.checked){
+      const available = pool.filter(w => !used.has(pack+"::"+w));
+      if (available.length === 0){
+        used.clear();
+        return getNextWord();
+      }
+      return available[Math.floor(Math.random()*available.length)];
+    }
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+
+  function showWord(w){
+    currentWord = w;
+    wordEl.textContent = w || "—";
+    hintEl.textContent = showHints.checked
+      ? `Pack: ${packSelect.options[packSelect.selectedIndex].text}`
+      : " ";
+    setButtons();
+  }
+
+  function resetRoundTime(){
+    const secs = Math.max(10, Math.min(600, Number(roundSeconds.value || 60)));
+    roundSeconds.value = secs;
+    timeLeft = secs;
+    timeBox.textContent = fmtTime(timeLeft);
+  }
+
+  function renderLog(){
+    logEl.innerHTML = "";
+    if (roundLog.length === 0){
+      logEl.innerHTML = `<div class="footerNote">No turns yet. Start a round!</div>`;
+      return;
+    }
+    for (const item of roundLog.slice().reverse()){
+      const div = document.createElement("div");
+      div.className = "logItem";
+      const left = document.createElement("div");
+      left.innerHTML = `<div style="font-weight:700;">${escapeHtml(item.word)}</div>
+                        <div class="small">Pack: ${escapeHtml(item.pack)}</div>`;
+      const right = document.createElement("div");
+      right.className = "tag " + (item.result === "Correct" ? "good" : "bad");
+      right.textContent = item.result;
+      div.appendChild(left);
+      div.appendChild(right);
+      logEl.appendChild(div);
+    }
+  }
+
+  function escapeHtml(str){
+    return String(str)
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  function setScore(n){
+    score = n;
+    scoreEl.textContent = score;
+    scoreChip.textContent = score;
+  }
+
+  function logResult(result){
+    if (!currentWord) return;
+    roundLog.push({
+      word: currentWord,
+      result,
+      pack: packSelect.options[packSelect.selectedIndex].text
+    });
+    renderLog();
+  }
+
+  function start(){
+    if (running) return;
+    running = true;
+    timerLabel.textContent = "Go!";
+    if (!currentWord) showWord(getNextWord());
+    setButtons();
+
+    timerId = setInterval(() => {
+      timeLeft--;
+      timeBox.textContent = fmtTime(timeLeft);
+
+      if (timeLeft <= 10 && timeLeft > 0) timerLabel.textContent = "Hurry!";
+      if (timeLeft <= 0){
+        timeLeft = 0;
+        timeBox.textContent = fmtTime(timeLeft);
+        endRound(true);
+      }
+    }, 1000);
+  }
+
+  function pause(){
+    if (!running) return;
+    running = false;
+    timerLabel.textContent = "Paused";
+    clearInterval(timerId);
+    timerId = null;
+    setButtons();
+  }
+
+  function endRound(timeUp=false){
+    clearInterval(timerId);
+    timerId = null;
+    running = false;
+    timerLabel.textContent = timeUp ? "Time!" : "Ended";
+    showWord(null);
+    setButtons();
+  }
+
+  function next(){
+    if (!running) return;
+    const pack = packSelect.value;
+    const w = getNextWord();
+    if (!w) return;
+    used.add(pack+"::"+w);
+    showWord(w);
+  }
+
+  function markCorrect(){
+    if (!running || !currentWord) return;
+    setScore(score + 1);
+    logResult("Correct");
+    next();
+  }
+
+  function markPass(){
+    if (!running || !currentWord) return;
+    logResult("Pass");
+    next();
+  }
+
+  // ---- Events ----
+  startBtn.addEventListener("click", start);
+  pauseBtn.addEventListener("click", pause);
+  nextBtn.addEventListener("click", next);
+  correctBtn.addEventListener("click", markCorrect);
+  passBtn.addEventListener("click", markPass);
+  endBtn.addEventListener("click", () => endRound(false));
+
+  packSelect.addEventListener("change", () => {
+    // Keep timer/score, but switch deck behavior
+    showWord(null);
+    timerLabel.textContent = "Ready";
+  });
+
+  roundSeconds.addEventListener("change", () => {
+    if (!running){
+      resetRoundTime();
+    }
+  });
+
+  showHints.addEventListener("change", () => {
+    if (currentWord){
+      hintEl.textContent = showHints.checked
+        ? `Pack: ${packSelect.options[packSelect.selectedIndex].text}`
+        : " ";
+    }
+  });
+
+  resetScoreBtn.addEventListener("click", () => setScore(0));
+  resetDeckBtn.addEventListener("click", () => { used.clear(); timerLabel.textContent="Deck reset"; });
+
+  useCustomBtn.addEventListener("click", () => {
+    const lines = customWords.value
+      .split("\n")
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    if (lines.length === 0){
+      alert("Add at least 1 word/phrase (one per line).");
+      return;
+    }
+    packs.mixed = lines;
+    packSelect.value = "mixed";
+    used.clear();
+    showWord(null);
+    timerLabel.textContent = "Custom loaded";
+  });
+
+  clearCustomBtn.addEventListener("click", () => {
+    customWords.value = "";
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space"){
+      e.preventDefault();
+      running ? pause() : start();
+    }
+    if (e.code === "ArrowRight"){
+      e.preventDefault();
+      markCorrect();
+    }
+    if (e.code === "ArrowLeft"){
+      e.preventDefault();
+      markPass();
+    }
+  });
+
+  // Init
+  resetRoundTime();
+  renderLog();
+  setScore(0);
+  setButtons();
+</script>
+</body>
+</html>
